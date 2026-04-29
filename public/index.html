@@ -1,0 +1,38 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Simple Chat</title>
+  </head>
+  <body>
+    <div id="chat">
+      <ul id="messages"></ul>
+      <input id="input" autocomplete="off" /><button onclick="sendMessage()">
+        전송
+      </button>
+    </div>
+
+    <!-- Socket.io 라이브러리 불러오기 -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+      const socket = io();
+      const roomId = "room1"; // 예시로 room1 고정
+
+      // 서버 접속 시 방 입장 알림
+      socket.emit("joinRoom", roomId);
+
+      // 메시지 전송 함수
+      function sendMessage() {
+        const input = document.getElementById("input");
+        socket.emit("chatMessage", { roomId: roomId, message: input.value });
+        input.value = "";
+      }
+
+      // 메시지 수신 시 화면에 추가
+      socket.on("message", (data) => {
+        const item = document.createElement("li");
+        item.textContent = `${data.user}: ${data.text}`;
+        document.getElementById("messages").appendChild(item);
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,49 @@
+const express = require("express");
+const { createServer } = require("http");
+const { Server } = require("socket.io");
+const { createAdapter } = require("@socket.io/redis-adapter");
+const Redis = require("ioredis");
+
+const app = express();
+const httpServer = createServer(app);
+const io = new Server(httpServer);
+
+// 1. Redis 연결 설정 (보조 주방장들 사이의 게시판)
+const pubClient = new Redis({ host: "localhost", port: 6379 });
+const subClient = pubClient.duplicate();
+
+// 2. Socket.io에 Redis 어댑터 장착 (여러 프로세스 대응)
+io.adapter(createAdapter(pubClient, subClient));
+
+// 3. 정적 파일 서빙 (HTML 파일 등을 보여줌)
+app.use(express.static("public"));
+
+// 4. 채팅 연결 로직
+io.on("connection", (socket) => {
+  console.log("유저 접속됨:", socket.id);
+
+  // 방 입장
+  socket.on("joinRoom", (roomId) => {
+    socket.join(roomId);
+    console.log(`${socket.id}님이 ${roomId}방에 입장했습니다.`);
+  });
+
+  // 메시지 받기 및 전달
+  socket.on("chatMessage", (data) => {
+    // data: { roomId: 'room1', message: '안녕!' }
+    // 해당 방에 있는 모든 유저(다른 서버 접속자 포함)에게 메시지 전송
+    io.to(data.roomId).emit("message", {
+      user: socket.id,
+      text: data.message,
+    });
+  });
+
+  socket.on("disconnect", () => {
+    console.log("유저 나감:", socket.id);
+  });
+});
+
+const PORT = 3000;
+httpServer.listen(PORT, () => {
+  console.log(`서버가 http://localhost:${PORT} 에서 돌아가고 있습니다.`);
+});
