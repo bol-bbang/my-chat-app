@@ -19,6 +19,12 @@
 
       // 서버 접속 시 방 입장 알림
       socket.emit("joinRoom", roomId);
+      socket.on("join", (data) => {
+        const item = document.createElement("li");
+        item.textContent = `${data.user}님이 들어왔습니다.`;
+        // text: `${socket.id}님이 입장하셨습니다.`,
+        document.getElementById("messages").appendChild(item);
+      });
 
       // 메시지 전송 함수
       function sendMessage() {

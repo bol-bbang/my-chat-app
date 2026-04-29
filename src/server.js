@@ -26,6 +26,11 @@ io.on("connection", (socket) => {
   socket.on("joinRoom", (roomId) => {
     socket.join(roomId);
     console.log(`${socket.id}님이 ${roomId}방에 입장했습니다.`);
+
+    // 방금 들어온 사람을 포함해 "그 방에 있는 모든 사람"에게 알림 전송
+    io.to(roomId).emit("join", {
+      user: socket.id,
+    });
   });
 
   // 메시지 받기 및 전달
