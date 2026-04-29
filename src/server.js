@@ -4,9 +4,18 @@ const { Server } = require("socket.io");
 const { createAdapter } = require("@socket.io/redis-adapter");
 const Redis = require("ioredis");
 
+const path = require("path");
 const app = express();
 const httpServer = createServer(app);
 const io = new Server(httpServer);
+
+// 정적 파일 경로 설정 (CSS, JS 등을 위해)
+app.use(express.static(path.join(__dirname, "../public")));
+
+// 라우팅
+app.get("/login", (req, res) => {
+  res.sendFile(path.join(__dirname, "../public/login.html"));
+});
 
 // 1. Redis 연결 설정 (보조 주방장들 사이의 게시판)
 const pubClient = new Redis({ host: "localhost", port: 6379 });

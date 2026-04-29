@@ -1,43 +1,169 @@
 <!doctype html>
-<html>
+<html lang="ko">
   <head>
-    <title>Simple Chat</title>
-  </head>
-  <body>
-    <div id="chat">
-      <ul id="messages"></ul>
-      <input id="input" autocomplete="off" /><button onclick="sendMessage()">
-        전송
-      </button>
-    </div>
-
-    <!-- Socket.io 라이브러리 불러오기 -->
-    <script src="/socket.io/socket.io.js"></script>
-    <script>
-      const socket = io();
-      const roomId = "room1"; // 예시로 room1 고정
-
-      // 서버 접속 시 방 입장 알림
-      socket.emit("joinRoom", roomId);
-      socket.on("join", (data) => {
-        const item = document.createElement("li");
-        item.textContent = `${data.user}님이 들어왔습니다.`;
-        // text: `${socket.id}님이 입장하셨습니다.`,
-        document.getElementById("messages").appendChild(item);
-      });
-
-      // 메시지 전송 함수
-      function sendMessage() {
-        const input = document.getElementById("input");
-        socket.emit("chatMessage", { roomId: roomId, message: input.value });
-        input.value = "";
+    <meta charset="UTF-8" />
+    <title>My Messenger</title>
+    <style>
+      /* 페이지 전환을 위한 스타일 */
+      .page {
+        display: none;
+        padding: 20px;
+      }
+      .active {
+        display: block;
       }
 
-      // 메시지 수신 시 화면에 추가
+      /* 목록 스타일 */
+      .room-item {
+        padding: 15px;
+        border: 1px solid #ddd;
+        cursor: pointer;
+        margin-bottom: 5px;
+      }
+      .room-item:hover {
+        background: #f0f0f0;
+      }
+
+      /* 채팅창 스타일 */
+      #messages {
+        height: 300px;
+        border: 1px solid #ccc;
+        overflow-y: auto;
+        margin-bottom: 10px;
+        padding: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- 1. 채팅 목록 페이지 -->
+    <div id="list-page" class="page active">
+      <h2>내 프로필: <span id="user-email"></span></h2>
+      <h3>채팅방 목록</h3>
+      <div id="room-list">
+        <!-- 방 클릭 시 enterRoom 함수 실행 -->
+        <div class="room-item" onclick="enterRoom('room1', '공지방')">
+          <strong>🚀 공지방</strong><br />
+          <small id="last-msg-room1">최근 메시지가 없습니다.</small>
+        </div>
+        <div class="room-item" onclick="enterRoom('room2', '자유톡')">
+          <strong>☕ 자유톡</strong><br />
+          <small id="last-msg-room2">최근 메시지가 없습니다.</small>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. 실제 채팅 페이지 -->
+    <div id="chat-page" class="page">
+      <button onclick="goToList()">← 뒤로가기</button>
+      <h2 id="current-room-title"></h2>
+      <div id="messages"></div>
+      <input type="text" id="msg-input" placeholder="메시지 입력..." />
+      <button onclick="send()">전송</button>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+      const ChatManager = {
+        socket: null,
+        email: null,
+        currentRoom: null,
+
+        // 소켓 주입 함수
+        init(socket, email) {
+          this.socket = socket;
+          this.email = email;
+        },
+        setCurrentRoom(roomId) {
+          this.currentRoom = roomId;
+        },
+
+        // 실제 비즈니스 로직
+        join(roomId) {
+          if (this.socket) {
+            this.socket.emit("joinRoom", { roomId, email: this.email });
+          }
+        },
+
+        allJoin() {
+          // email로 구독하고있는 채팅방 전체 조회해서 전부 join
+          join(room1);
+          join(room2);
+        },
+      };
+
+      function initializeApp() {
+        const params = new URLSearchParams(window.location.search);
+        const email = params.get("email");
+        // const email = new URLSearchParams(window.location.search).get("email");
+        if (!email) {
+          location.replace("/login");
+          throw new Error("Redirecting to login...");
+        }
+
+        const socket = io();
+
+        // 딱 한 번만 매니저에게 소켓을 넘겨줍니다.
+        ChatManager.init(socket, email);
+        document.getElementById("user-email").textContent = email;
+      }
+
+      initializeApp();
+
+      // 2. 화면 전환 함수
+      function enterRoom(roomId, roomName) {
+        ChatManager.currentRoom = roomId;
+
+        // UI 전환
+        document.getElementById("list-page").classList.remove("active");
+        document.getElementById("chat-page").classList.add("active");
+        document.getElementById("current-room-title").textContent = roomName;
+
+        // 소켓 방 입장
+        // socket.emit("joinRoom", { roomId, email });
+
+        // 기존 메시지 초기화 (실제로는 여기서 기존 대화 fetch)
+        document.getElementById("messages").innerHTML = "";
+      }
+
+      function goToList() {
+        ChatManager.currentRoom = null;
+        // 소켓 방 퇴장 (필요 시)
+        // socket.emit("leaveRoom", { roomId: currentRoom });
+
+        // UI 전환
+        document.getElementById("chat-page").classList.remove("active");
+        document.getElementById("list-page").classList.add("active");
+      }
+
+      // 3. 메시지 처리
+      function send() {
+        const input = document.getElementById("msg-input");
+        if (input.value) {
+          socket.emit("chatMessage", {
+            roomId: currentRoom,
+            email: email,
+            message: input.value,
+          });
+          input.value = "";
+        }
+      }
+
+      // 서버로부터 메시지 수신
       socket.on("message", (data) => {
-        const item = document.createElement("li");
-        item.textContent = `${data.user}: ${data.text}`;
-        document.getElementById("messages").appendChild(item);
+        // 현재 내가 그 방을 보고 있을 때만 화면에 추가
+        if (data.roomId === currentRoom) {
+          const div = document.createElement("div");
+          div.textContent = `${data.user}: ${data.text}`;
+          document.getElementById("messages").appendChild(div);
+        }
+
+        // 리스트 페이지의 '최근 메시지' 업데이트 (방에 상관없이 항상 업데이트)
+        const lastMsgElement = document.getElementById(
+          `last-msg-${data.roomId}`,
+        );
+        if (lastMsgElement) {
+          lastMsgElement.textContent = data.text;
+        }
       });
     </script>
   </body>
