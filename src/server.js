@@ -31,14 +31,18 @@ app.use(express.static("public"));
 io.on("connection", (socket) => {
   console.log("유저 접속됨:", socket.id);
 
-  // 방 입장
-  socket.on("joinRoom", (roomId) => {
-    socket.join(roomId);
-    console.log(`${socket.id}님이 ${roomId}방에 입장했습니다.`);
+  // 방 입장 (소켓연결)
+  socket.on("joinRoom", (data) => {
+    socket.join(data.roomId);
+    console.log(
+      `${socket.id} : ${data.email}님이 ${data.roomId}방에 입장했습니다.`,
+    );
+  });
 
+  socket.on("subscribeRoom", (data) => {
     // 방금 들어온 사람을 포함해 "그 방에 있는 모든 사람"에게 알림 전송
-    io.to(roomId).emit("join", {
-      user: socket.id,
+    io.to(data.roomId).emit("join", {
+      user: data.userName,
     });
   });
 
