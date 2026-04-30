@@ -41,8 +41,8 @@ io.on("connection", (socket) => {
 
   socket.on("subscribeRoom", (data) => {
     // 방금 들어온 사람을 포함해 "그 방에 있는 모든 사람"에게 알림 전송
-    io.to(data.roomId).emit("join", {
-      user: data.userName,
+    io.to(data.roomId).emit("subscribe", {
+      user: data.user,
     });
   });
 
