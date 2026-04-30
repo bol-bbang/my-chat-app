@@ -85,9 +85,11 @@
         },
 
         allJoin() {
-          // email로 구독하고있는 채팅방 전체 조회해서 전부 join
-          join(room1);
-          join(room2);
+          // TODO: email로 구독하고있는 채팅방 전체 조회해서 전부 join
+          const subscribedRooms = ["room1", "room2"];
+          subscribedRooms.forEach((roomId) => {
+            this.join(roomId);
+          });
         },
       };
 
@@ -104,6 +106,7 @@
 
         // 딱 한 번만 매니저에게 소켓을 넘겨줍니다.
         ChatManager.init(socket, email);
+        ChatManager.allJoin();
         document.getElementById("user-email").textContent = email;
       }
 
