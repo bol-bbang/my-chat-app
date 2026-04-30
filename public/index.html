@@ -141,10 +141,10 @@
         }
 
         const socket = io();
+        ChatManager.init(socket, email);
+        ChatManager.setupSocketListeners();
         socket.on("connect", () => {
           console.log("[index.html] 서버와 연결되었습니다!");
-          ChatManager.init(socket, email);
-          ChatManager.setupSocketListeners();
           ChatManager.allJoin();
         });
 
