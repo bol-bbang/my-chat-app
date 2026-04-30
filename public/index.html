@@ -137,7 +137,7 @@
         // const email = new URLSearchParams(window.location.search).get("email");
         if (!email) {
           location.replace("/login");
-          throw new Error("Redirecting to login...");
+          return;
         }
 
         const socket = io();
@@ -159,6 +159,7 @@
       }
 
       initializeApp();
+      setupUIListeners();
 
       // 2. 화면 전환 함수
       function enterRoom(roomId, roomName) {
@@ -184,6 +185,17 @@
         // UI 전환
         document.getElementById("chat-page").classList.remove("active");
         document.getElementById("list-page").classList.add("active");
+      }
+
+      function setupUIListeners() {
+        // 엔터 키 이벤트 추가
+        document
+          .getElementById("msg-input")
+          .addEventListener("keypress", (e) => {
+            if (e.key === "Enter") {
+              ChatManager.sendMessage();
+            }
+          });
       }
     </script>
   </body>
