@@ -51,9 +51,11 @@ io.on("connection", (socket) => {
     // data: { roomId: 'room1', message: '안녕!' }
     // 해당 방에 있는 모든 유저(다른 서버 접속자 포함)에게 메시지 전송
     io.to(data.roomId).emit("message", {
-      user: socket.id,
+      roomId: data.roomId,
+      user: data.email,
       text: data.message,
     });
+    console.log(`chatMessage : ${data.roomId}, ${data.email}, ${data.message}`);
   });
 
   socket.on("disconnect", () => {
