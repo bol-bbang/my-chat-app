@@ -63,7 +63,7 @@ io.on("connection", (socket) => {
   });
 });
 
-const PORT = 3000;
-httpServer.listen(PORT, () => {
-  console.log(`서버가 http://localhost:${PORT} 에서 돌아가고 있습니다.`);
+const PORT = process.env.PORT || 3000;
+httpServer.listen(PORT, "0.0.0.0", () => {
+  console.log(`서버가 http://localhost:${PORT} 에서 작동중입니다.`);
 });
